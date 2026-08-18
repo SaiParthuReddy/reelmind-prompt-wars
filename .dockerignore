@@ -1,0 +1,8 @@
+.env
+.git
+.gitignore
+tests/
+Dockerfile
+.dockerignore
+logs/
+*.log

@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReelMind | AI Recommendation Agent & Tech Mentor</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white pb-16">
+
+  <!-- Scanline subtle background effect -->
+  <div class="scanline"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 px-4 lg:px-8 py-3 transition-all duration-300">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- Brand & Tagline -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 pulse-glow">
+          <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5">
+              Reel<span class="text-gradient-cyan-purple">Mind</span>
+            </h1>
+            <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full badge-glow-purple">
+              Prompt Wars Edition
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 font-medium">Elevating Short-Form Reels into Technical Mastery</p>
+        </div>
+      </div>
+
+      <!-- Persona Selector & Controls -->
+      <div class="flex flex-wrap items-center gap-3">
+        
+        <!-- Persona Dropdown -->
+        <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700/70 rounded-xl px-3 py-1.5 shadow-inner">
+          <span class="text-xs text-slate-400 font-medium hidden sm:inline flex items-center gap-1">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 text-indigo-400"></i> Student:
+          </span>
+          <select id="personaSelect" class="bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer pr-2">
+            <!-- Dynamically populated -->
+          </select>
+        </div>
+
+        <!-- API Mode / Engine Selector Button -->
+        <button id="engineSettingsBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel border border-amber-500/40 bg-amber-950/20 text-slate-200 hover:border-amber-400 transition-all shadow-sm" title="Click to configure Gemini API Key & Model">
+          <span id="engineStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="activeEngineLabel">Engine: Demo Fallback</span>
+          <i data-lucide="settings-2" class="w-3.5 h-3.5 text-slate-400"></i>
+        </button>
+
+        <!-- Primary Action CTA: Run AI Recommendation -->
+        <button id="runAnalysisBtn" class="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold text-white shadow-lg shadow-indigo-500/25 shimmer-btn hover:opacity-95 active:scale-95 transition-all">
+          <i data-lucide="zap" class="w-4 h-4 text-amber-300"></i>
+          <span>Run AI Recommendation</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 pt-6">
+
+    <!-- Active Persona Banner / Briefing -->
+    <div id="personaBanner" class="mb-6 p-4 rounded-2xl glass-panel border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div id="personaAvatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-3xl shadow-inner">
+          🐛
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="personaName" class="text-lg font-bold text-white">Aarav - The Junior Backend Debugger</h2>
+            <span id="personaCategoryBadge" class="text-xs px-2.5 py-0.5 rounded-full font-bold badge-glow-cyan">Java</span>
+          </div>
+          <p id="personaSubtitle" class="text-xs text-slate-400 mt-0.5">2nd Year CS Student struggling with runtime exceptions and enterprise frameworks</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 self-stretch md:self-auto justify-between md:justify-end border-t md:border-t-0 pt-3 md:pt-0 border-slate-800">
+        <div class="text-right">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Watched Reels</div>
+          <div id="personaReelCount" class="text-sm font-bold text-indigo-400">8 videos in session</div>
+        </div>
+        <button id="addReelModalBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 transition-all">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Custom Reel
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center space-x-2 border-b border-slate-800 mb-6 overflow-x-auto pb-2 scrollbar-none">
+      <button class="nav-tab active flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600/30 border border-indigo-500/40 transition-all" data-tab="recommendation">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+        <span>AI Recommendation Hub</span>
+      </button>
+      <button class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent transition-all" data-tab="feed">
+        <i data-lucide="film" class="w-4 h-4 text-cyan-400"></i>
+        <span>Watch Simulator & Feed</span>
+      </button>
+      <button class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent transition-all" data-tab="prompt-wars">
+        <i data-lucide="swords" class="w-4 h-4 text-pink-400"></i>
+        <span>Prompt Wars Arena & Linter</span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      </button>
+      <button class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent transition-all" data-tab="blueprint">
+        <i data-lucide="compass" class="w-4 h-4 text-emerald-400"></i>
+        <span>Action Blueprint & Search</span>
+      </button>
+      <button class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent transition-all" data-tab="analytics">
+        <i data-lucide="pie-chart" class="w-4 h-4 text-purple-400"></i>
+        <span>Signal Radar</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: AI RECOMMENDATION HUB -->
+    <div id="tab-recommendation" class="tab-content block space-y-6">
+      
+      <!-- Gemini API Error State Alert Banner (Shown if API call fails) -->
+      <div id="geminiErrorBanner" class="hidden p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 flex items-start justify-between gap-3 shadow-lg">
+        <div class="flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
+          <div>
+            <div class="text-xs font-bold text-rose-200">Gemini Live API Request Failed — Seamless Failover Activated</div>
+            <div id="geminiErrorMessage" class="text-[11px] text-rose-300/80 mt-0.5">The request timed out or returned an error. Displaying the built-in deterministic recommendation.</div>
+          </div>
+        </div>
+        <button id="dismissGeminiErrorBtn" class="text-rose-400 hover:text-white shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Top Recommendation Hero Card -->
+      <div class="glass-panel-glow rounded-3xl p-6 lg:p-8 relative overflow-hidden">
+        <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-20 -top-20 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-800/80">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span id="recCategoryBadge" class="text-xs font-extrabold uppercase px-3 py-1 rounded-full badge-glow-cyan">
+                Java
+              </span>
+              <span id="recDifficultyBadge" class="text-xs font-bold px-3 py-1 rounded-full badge-glow-purple">
+                Intermediate
+              </span>
+              <span id="recConfidenceBadge" class="text-xs font-bold px-3 py-1 rounded-full badge-glow-emerald flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3 h-3"></i> Confidence: High
+              </span>
+              <span id="recEngineSourceBadge" class="text-xs font-bold px-3 py-1 rounded-full badge-glow-purple flex items-center gap-1 font-mono">
+                <i data-lucide="cpu" class="w-3 h-3 text-cyan-300"></i> <span id="recEngineSourceText">Demo Fallback</span>
+              </span>
+            </div>
+            <p class="text-xs font-mono uppercase tracking-widest text-slate-400 font-semibold mb-1">Recommended Tech Reel Topic</p>
+            <h2 id="recTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
+              Spring Boot @ControllerAdvice deep-dive (centralized error handling & stacktrace analysis)
+            </h2>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <button id="copyPlainOutputBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all">
+              <i data-lucide="copy" class="w-4 h-4 text-cyan-400"></i> Copy Plain-Text
+            </button>
+            <button id="openBlueprintBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-90 text-white shadow-md transition-all">
+              <i data-lucide="book-open" class="w-4 h-4"></i> Study Blueprint
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-Column Breakdown: Anchor Reel, Inferred Interest, Learning Outcomes -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 relative z-10">
+          
+          <!-- Column 1: Anchor Reel (Current Reel) -->
+          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-400 mb-2">
+              <i data-lucide="anchor" class="w-4 h-4"></i> Current Reel (Anchor)
+            </div>
+            <div id="recAnchorTitle" class="text-sm font-semibold text-slate-200 leading-snug mb-3">
+              "POV: Spring Boot crashed on startup because of a missing Bean annotation"
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Selected via highest completion & recency rule
+            </div>
+          </div>
+
+          <!-- Column 2: Dominant Interest Detected -->
+          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2">
+              <i data-lucide="target" class="w-4 h-4"></i> Interest Detected
+            </div>
+            <div id="recInterest" class="text-sm font-semibold text-slate-200 leading-snug mb-3">
+              Backend Software Engineering & Exception Handling
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              Synthesized from 4 session signals
+            </div>
+          </div>
+
+          <!-- Column 3: Anti-Hype Guardrail Status -->
+          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">
+              <i data-lucide="shield" class="w-4 h-4"></i> Anti-Hype Guardrail
+            </div>
+            <div class="text-sm font-semibold text-slate-200 leading-snug mb-3">
+              100% Concept-Driven Learning
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Listicles & "quick hacks" suppressed
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Mentorship Explanation: WHY and WHY THIS RECOMMENDATION -->
+        <div class="mt-6 space-y-4 pt-6 border-t border-slate-800/80">
+          
+          <!-- WHY Section -->
+          <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2 mb-2">
+              <i data-lucide="help-circle" class="w-4 h-4"></i> Why (Connection to Student Watch History)
+            </h4>
+            <p id="recWhy" class="text-sm text-slate-300 leading-relaxed">
+              The student's session exhibits repeated engagement with runtime backend failures, dependency injection bugs, and exception handling in enterprise Java/Spring architectures. While the primary reel highlights startup failures, their related watch history on NullPointerExceptions and container exit codes indicates a recurring struggle with robust error boundaries.
+            </p>
+          </div>
+
+          <!-- WHY THIS RECOMMENDATION & Concrete Learning Outcomes -->
+          <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2 mb-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Why This Recommendation (Elevating Passive Interest)
+            </h4>
+            <p id="recWhyThisRecommendation" class="text-sm text-slate-300 leading-relaxed mb-4">
+              This recommendation bypasses surface-level hype and directly bridges the student's observed curiosity into practical engineering mastery.
+            </p>
+            
+            <!-- Concrete Outcomes Checklist -->
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Concrete Skills & Learning Outcomes:</div>
+            <div id="recOutcomesList" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- PROMPT WARS JUDGING DEMO SPOTLIGHT: DEEP INTENT VS SURFACE KEYWORD MATCH -->
+      <div id="deepIntentDemoSection" class="glass-panel p-6 lg:p-8 rounded-3xl border border-indigo-500/40 relative overflow-hidden shadow-2xl">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-1.5">
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i> Prompt Wars Judging Spotlight
+              </span>
+              <span class="text-xs font-mono text-slate-400">Core Intelligence Demonstration</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-white mt-1.5 flex items-center gap-2">
+              Deep Intent Synthesis <span class="text-slate-500 font-normal">vs</span> Shallow Keyword Matching
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">
+              Demonstrating how ReelMind elevates passive meme and entertainment consumption into actionable, concept-driven systems engineering mastery.
+            </p>
+          </div>
+          
+          <button id="loadJudgingDemoBtn" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:opacity-90 text-white shadow-lg transition-all">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Run 4-Reel Judging Scenario
+          </button>
+        </div>
+
+        <!-- Side-by-Side Comparison Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 my-6">
+          
+          <!-- Naive Keyword Match (Surface Level) -->
+          <div class="p-5 rounded-2xl bg-rose-950/20 border border-rose-500/30 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                  <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400"></i> Naive Surface Recommendation
+                </span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-900/40 text-rose-300 border border-rose-500/30">
+                  0% Educational Value
+                </span>
+              </div>
+              <h4 id="naiveRecTitle" class="text-base font-bold text-white mt-2 leading-snug">
+                "Top 10 Java Memes That Will Make You Cry Laughing (2026 Compilation)"
+              </h4>
+              <p id="naiveRecStrategy" class="text-xs text-slate-400 mt-1 font-mono">
+                Strategy: Shallow Keyword Aggregation on '#java' & 'funny coding jokes'
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-black/40 border border-rose-500/20 text-xs text-rose-200/90 leading-relaxed">
+              <span class="font-bold text-rose-300 block mb-1">Why it fails:</span>
+              <span id="naiveRecDrawback">Traps the student in a passive doomscrolling loop. Treats technical latency jokes as disposable entertainment with 0 actionable engineering growth.</span>
+            </div>
+          </div>
+
+          <!-- ReelMind Deep Intent (AI Tech Mentor) -->
+          <div class="p-5 rounded-2xl bg-emerald-950/20 border border-emerald-500/40 flex flex-col justify-between space-y-4 shadow-lg shadow-emerald-500/5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <i data-lucide="check-check" class="w-4 h-4 text-emerald-400"></i> ReelMind Deep Intent Recommendation
+                </span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-500/40">
+                  98% Engineering Mastery
+                </span>
+              </div>
+              <h4 id="reelmindRecTitle" class="text-base font-bold text-white mt-2 leading-snug">
+                "How JVM Garbage Collection Algorithms Work Under the Hood (G1 vs ZGC memory analysis)"
+              </h4>
+              <p id="reelmindRecStrategy" class="text-xs text-emerald-400 mt-1 font-mono">
+                Strategy: Pattern Synthesis Across Memory Latency + Hardware Specs + Career Context
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-black/40 border border-emerald-500/30 text-xs text-emerald-200/90 leading-relaxed">
+              <span class="font-bold text-emerald-300 block mb-1">Why it succeeds:</span>
+              <span id="reelmindRecAdvantage">Decodes the student's relatable humor about GC pauses and hardware compilation into production memory optimization, teaching G1GC/ZGC internals and low-latency architectural tuning.</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Evidence Behind the Broader Interest Matrix -->
+        <div class="mt-6 pt-6 border-t border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+              <i data-lucide="microscope" class="w-4 h-4"></i> Evidence Behind The Broader Interest (Multi-Signal Breakdown)
+            </h4>
+            <span class="text-[11px] text-slate-400 font-mono">Synthesizing Intent Beyond Surface Keywords</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 font-mono">
+                  <th class="pb-2">Watched Session Reel</th>
+                  <th class="pb-2">Surface Bias</th>
+                  <th class="pb-2">Deep Signal Extracted by ReelMind</th>
+                  <th class="pb-2 text-right">Intent Weight</th>
+                </tr>
+              </thead>
+              <tbody id="evidenceMatrixBody" class="divide-y divide-slate-800/60 font-medium">
+                <!-- Dynamically populated rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- TAB 2: WATCH FEED & SIMULATOR -->
+    <div id="tab-feed" class="tab-content hidden space-y-6">
+      
+      <div class="flex flex-col lg:flex-row gap-8">
+        
+        <!-- Left: Interactive Mobile Reel Simulator -->
+        <div class="flex flex-col items-center shrink-0">
+          <div class="text-xs uppercase font-mono tracking-widest text-slate-400 mb-3 flex items-center gap-1.5">
+            <i data-lucide="smartphone" class="w-4 h-4 text-cyan-400"></i> Interactive Reel Player
+          </div>
+          
+          <div class="mobile-frame flex flex-col justify-between p-4 relative">
+            <div class="mobile-notch"></div>
+            
+            <!-- Simulated Video Header -->
+            <div class="pt-6 flex items-center justify-between z-20">
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-black/60 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
+                <i data-lucide="play" class="w-2.5 h-2.5 fill-current"></i> Reel <span id="simCurrentIndex">1</span>/<span id="simTotalCount">4</span>
+              </span>
+              <span id="simWatchTime" class="text-[10px] font-mono text-slate-300 bg-black/60 px-2 py-0.5 rounded">00:28 / 00:42</span>
+            </div>
+
+            <!-- Simulated Video Screen Graphic -->
+            <div id="simScreen" class="absolute inset-0 bg-gradient-to-b from-slate-900 via-slate-950 to-black flex flex-col items-center justify-center p-6 text-center z-10">
+              <div id="simVisualIcon" class="w-16 h-16 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center mb-4 text-red-400 pulse-glow">
+                <i data-lucide="alert-circle" class="w-8 h-8"></i>
+              </div>
+              <div id="simScreenTitle" class="text-sm font-bold text-white mb-2 leading-tight">
+                POV: Spring Boot crashed on startup
+              </div>
+              <div class="font-mono text-[11px] text-slate-400 bg-black/80 p-2.5 rounded-lg border border-slate-800 text-left w-full overflow-hidden h-20 code-stream">
+                <span class="text-red-400">org.springframework.beans.factory.NoSuchBeanDefinitionException:</span> No qualifying bean of type 'UserService'...
+              </div>
+            </div>
+
+            <!-- Simulated Video Bottom Overlay & Social Actions -->
+            <div class="relative z-20 space-y-3 pt-2">
+              <div class="flex items-end justify-between">
+                <div class="space-y-1 max-w-[200px]">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center text-[10px] font-bold">RM</span>
+                    <span class="text-xs font-bold text-white">@tech_mentor</span>
+                  </div>
+                  <p id="simCaption" class="text-[11px] text-slate-200 line-clamp-2">
+                    Spent 4 hours searching for why Dependency Injection failed... 💀
+                  </p>
+                  <div id="simHashtags" class="text-[10px] text-cyan-400 truncate">
+                    #java #springboot #backend
+                  </div>
+                </div>
+
+                <!-- Vertical Social Buttons -->
+                <div class="flex flex-col items-center space-y-2">
+                  <button id="simLikeBtn" class="flex flex-col items-center text-slate-300 hover:text-rose-400 transition-colors">
+                    <div class="w-8 h-8 rounded-full bg-black/60 flex items-center justify-center border border-white/10">
+                      <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-current"></i>
+                    </div>
+                    <span id="simLikes" class="text-[9px] font-bold mt-0.5">1.2K</span>
+                  </button>
+                  <button class="flex flex-col items-center text-slate-300 hover:text-indigo-400 transition-colors">
+                    <div class="w-8 h-8 rounded-full bg-black/60 flex items-center justify-center border border-white/10">
+                      <i data-lucide="bookmark" class="w-4 h-4 text-indigo-400 fill-current"></i>
+                    </div>
+                    <span id="simSaves" class="text-[9px] font-bold mt-0.5">430</span>
+                  </button>
+                  <button id="simRewatchBtn" class="flex flex-col items-center text-slate-300 hover:text-amber-400 transition-colors">
+                    <div class="w-8 h-8 rounded-full bg-black/60 flex items-center justify-center border border-white/10">
+                      <i data-lucide="repeat" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <span id="simRewatches" class="text-[9px] font-bold mt-0.5">2x</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Progress bar & Next/Prev Controls -->
+              <div class="space-y-1">
+                <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div id="simProgressBar" class="progress-gradient h-full rounded-full w-full"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+                  <button id="simPrevBtn" class="hover:text-white flex items-center gap-1">
+                    <i data-lucide="chevron-up" class="w-4 h-4"></i> Prev
+                  </button>
+                  <span class="text-[10px] font-mono text-slate-500">Swipe / Click</span>
+                  <button id="simNextBtn" class="hover:text-white flex items-center gap-1">
+                    Next <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right: Session Reel Log Feed Table / Cards -->
+        <div class="flex-1 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white">Watched Reels Session Log</h3>
+              <p class="text-xs text-slate-400">Chronological feed of student's short-form viewing history</p>
+            </div>
+            <button id="resetPersonaBtn" class="text-xs text-slate-400 hover:text-indigo-400 flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Session Log
+            </button>
+          </div>
+
+          <div id="sessionReelsList" class="space-y-3">
+            <!-- Dynamically populated reel cards -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- TAB 3: PROMPT WARS ARENA & COMPLIANCE LINTER -->
+    <div id="tab-prompt-wars" class="tab-content hidden space-y-6">
+      
+      <!-- Top Arena Header -->
+      <div class="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-400 border border-pink-500/40">
+              Prompt Wars Arena
+            </span>
+            <span class="text-xs font-mono text-emerald-400 flex items-center gap-1">
+              <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Strict Output Template Engine
+            </span>
+          </div>
+          <h2 class="text-xl font-bold text-white mt-1">Prompt Inspector & Compliance Linter</h2>
+          <p class="text-xs text-slate-400">Verifying 100% adherence against the Prompt Wars plain-text template specifications.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="runBenchmarkAllBtn" class="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all shadow-md">
+            <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Benchmark All 6 Personas
+          </button>
+          <button id="viewPromptModalBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold glass-panel border border-slate-700 text-slate-300 hover:text-white">
+            <i data-lucide="code" class="w-3.5 h-3.5 text-cyan-400"></i> View System Prompt
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Column Layout: Raw Output Stream vs Compliance Checklist -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left: Raw Plain-Text Output Terminal (7 cols) -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-mono text-slate-300 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span>Raw Plain-Text Output (Strict Template)</span>
+            </div>
+            <button id="copyTerminalOutputBtn" class="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-mono">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Block
+            </button>
+          </div>
+
+          <div class="relative">
+            <textarea id="rawOutputTerminal" readonly class="w-full h-[450px] p-4 rounded-2xl bg-black/90 font-mono text-xs text-emerald-400 border border-slate-800 focus:outline-none resize-none leading-relaxed shadow-inner"></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Compliance Linter Scorecard (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="p-5 rounded-2xl glass-panel border border-slate-800">
+            
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div>
+                <div class="text-xs text-slate-400 font-bold uppercase tracking-wider">Compliance Score</div>
+                <div class="text-2xl font-extrabold text-white flex items-center gap-2">
+                  <span id="complianceScoreValue">100</span><span class="text-xs text-slate-500 font-normal">/ 100</span>
+                </div>
+              </div>
+              <div id="complianceStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold badge-glow-emerald flex items-center gap-1">
+                <i data-lucide="check-check" class="w-4 h-4"></i> 100% SPEC PASS
+              </div>
+            </div>
+
+            <!-- Granular Checks List -->
+            <div class="mt-4 space-y-2.5 max-h-[340px] overflow-y-auto pr-1" id="complianceChecklist">
+              <!-- Dynamically populated compliance checks -->
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Persona Benchmark Suite Table -->
+      <div class="p-6 rounded-2xl glass-panel border border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="gauge" class="w-4 h-4 text-indigo-400"></i> Multi-Persona Benchmark Results
+            </h3>
+            <p class="text-xs text-slate-400">Automated evaluation across all student test scenarios</p>
+          </div>
+          <span class="text-xs font-mono text-slate-400">6/6 Scenarios Loaded</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 font-mono">
+                <th class="pb-2">Persona</th>
+                <th class="pb-2">Inferred Domain</th>
+                <th class="pb-2">Category</th>
+                <th class="pb-2">Confidence</th>
+                <th class="pb-2">Linter Score</th>
+                <th class="pb-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="benchmarkTableBody" class="divide-y divide-slate-800/60 font-medium">
+              <!-- Dynamically populated benchmark rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TAB 4: ACTION BLUEPRINT & SEARCH ENGINE -->
+    <div id="tab-blueprint" class="tab-content hidden space-y-6">
+      
+      <div class="glass-panel p-6 rounded-3xl border border-slate-800">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <i data-lucide="compass" class="w-4 h-4"></i> Tech Mentorship Roadmap
+            </div>
+            <h2 id="blueprintHeaderTitle" class="text-xl font-bold text-white mt-1">
+              Interactive Study Blueprint & Code Walkthrough
+            </h2>
+            <p class="text-xs text-slate-400">Convert the recommended tech reel into concrete code and searchable content</p>
+          </div>
+        </div>
+
+        <!-- 3-Step Action Plan -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+          <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 relative">
+            <span class="text-2xl font-black text-indigo-500/30 absolute right-3 top-2">01</span>
+            <div class="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1">Step 1: Concept Deconstruct</div>
+            <div id="blueprintStep1" class="text-xs text-slate-200 font-medium leading-relaxed">
+              Analyze the failure stacktrace and recognize where framework defaults fall short.
+            </div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 relative">
+            <span class="text-2xl font-black text-cyan-500/30 absolute right-3 top-2">02</span>
+            <div class="text-xs font-bold text-cyan-400 uppercase tracking-wider mb-1">Step 2: Hands-On Implementation</div>
+            <div id="blueprintStep2" class="text-xs text-slate-200 font-medium leading-relaxed">
+              Implement the recommended patterns with boundary test cases and exception handlers.
+            </div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 relative">
+            <span class="text-2xl font-black text-emerald-500/30 absolute right-3 top-2">03</span>
+            <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">Step 3: Production Hardening</div>
+            <div id="blueprintStep3" class="text-xs text-slate-200 font-medium leading-relaxed">
+              Verify performance under stress and write integration tests verifying error handling.
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Snippet Blueprint -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+            <span class="flex items-center gap-1.5"><i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-400"></i> Implementation Code Template</span>
+            <button id="copyBlueprintCodeBtn" class="hover:text-white flex items-center gap-1">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy Code
+            </button>
+          </div>
+          <pre id="blueprintCodeSnippet" class="p-4 rounded-2xl bg-black/90 text-slate-200 font-mono text-xs overflow-x-auto border border-slate-800 leading-relaxed"></pre>
+        </div>
+
+        <!-- Search Shortcuts Launcher -->
+        <div class="mt-6 pt-6 border-t border-slate-800 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">
+            One-Click External Deep Dive Search Links:
+          </div>
+          <div class="flex flex-wrap items-center gap-3" id="searchLinksContainer">
+            <!-- Dynamically populated search shortcuts -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- TAB 5: SIGNAL RADAR & ANALYTICS -->
+    <div id="tab-analytics" class="tab-content hidden space-y-6">
+      
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left: Category Signal Radar Chart (7 cols) -->
+        <div class="lg:col-span-7 glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="radar" class="w-4 h-4 text-cyan-400"></i> Technical Interest Signal Radar
+              </h3>
+              <p class="text-xs text-slate-400">Category weight scores calculated from session transcripts and metadata</p>
+            </div>
+          </div>
+          <div class="h-64 flex items-center justify-center">
+            <canvas id="categoryRadarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Right: Session Metrics Breakdown (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-panel p-6 rounded-3xl border border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="bar-chart-2" class="w-4 h-4 text-purple-400"></i> Engagement Signal Weights
+            </h3>
+
+            <div class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs text-slate-300 mb-1">
+                  <span>Average Watch Completion</span>
+                  <span id="metricAvgCompletion" class="font-bold text-indigo-400">98%</span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div id="barAvgCompletion" class="bg-indigo-500 h-full rounded-full w-[98%]"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs text-slate-300 mb-1">
+                  <span>Rewatch Affinity Index</span>
+                  <span id="metricRewatches" class="font-bold text-cyan-400">2.2x</span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div id="barRewatches" class="bg-cyan-500 h-full rounded-full w-[80%]"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs text-slate-300 mb-1">
+                  <span>Hype vs Technical Depth Index</span>
+                  <span class="font-bold text-emerald-400">94% Depth</span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-emerald-500 h-full rounded-full w-[94%]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Extracted Technical Keywords Tags -->
+            <div class="pt-3 border-t border-slate-800">
+              <div class="text-[11px] uppercase font-bold text-slate-400 mb-2">Detected Technical Terms:</div>
+              <div id="extractedKeywordsList" class="flex flex-wrap gap-1.5">
+                <!-- Dynamically populated keyword badges -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- MODAL: ADD CUSTOM REEL -->
+  <div id="addReelModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+    <div class="glass-panel-glow w-full max-w-lg rounded-3xl p-6 border border-slate-700 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-400"></i> Add Reel to Session Log
+        </h3>
+        <button id="closeAddReelModalBtn" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="addReelForm" class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Reel Title / Overlay Text *</label>
+          <input id="customReelTitle" required placeholder="e.g., Why Kafka partitions matter in distributed messaging" class="w-full p-2.5 rounded-xl glass-input text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Caption / Summary</label>
+          <input id="customReelCaption" placeholder="e.g., Don't send 10,000 requests without partition keys! #kafka #systemdesign" class="w-full p-2.5 rounded-xl glass-input text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Video Transcript / Description (Technical cues)</label>
+          <textarea id="customReelTranscript" rows="2" placeholder="e.g., In Kafka, partition keys determine hash distribution across consumer worker groups..." class="w-full p-2.5 rounded-xl glass-input text-xs"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Hashtags (comma-separated)</label>
+            <input id="customReelHashtags" placeholder="#kafka, #backend, #cloud" class="w-full p-2.5 rounded-xl glass-input text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Watch Completion (0.0 to 1.0)</label>
+            <input id="customReelCompletion" type="number" step="0.05" min="0.1" max="1.0" value="1.0" class="w-full p-2.5 rounded-xl glass-input text-xs" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <button type="button" id="cancelAddReelBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md">Add to Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ENGINE SETTINGS / GEMINI API KEY -->
+  <div id="engineSettingsModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+    <div class="glass-panel-glow w-full max-w-md rounded-3xl p-6 border border-slate-700 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i> AI Recommendation Engine Settings
+        </h3>
+        <button id="closeEngineSettingsModalBtn" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Execution Mode</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="modeHeuristicBtn" class="p-3 rounded-xl border border-indigo-500 bg-indigo-600/20 text-white font-bold text-left transition-all">
+              ⚡ Built-in Engine
+              <div class="text-[10px] text-indigo-300 font-normal mt-0.5">Instant, deterministic, 100% template compliant</div>
+            </button>
+            <button type="button" id="modeGeminiBtn" class="p-3 rounded-xl border border-slate-700 bg-slate-900/50 text-slate-400 hover:text-white font-bold text-left transition-all">
+              🤖 Live Gemini LLM
+              <div class="text-[10px] text-slate-500 font-normal mt-0.5">Calls Google Gemini API live</div>
+            </button>
+          </div>
+        </div>
+
+        <div id="geminiApiKeySection" class="space-y-3 hidden">
+          <div>
+            <label class="block font-semibold text-slate-300 mb-1">Gemini API Key</label>
+            <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="w-full p-2.5 rounded-xl glass-input font-mono" />
+            <p class="text-[10px] text-slate-400 mt-1">Stored only locally in your browser memory.</p>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-300 mb-1">Model Selection</label>
+            <select id="geminiModelSelect" class="w-full p-2.5 rounded-xl glass-input font-mono">
+              <option value="gemini-3.6-flash">gemini-3.6-flash (Fast & Accurate)</option>
+              <option value="gemini-3.1-pro">gemini-3.1-pro (Deep Reasoning)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <button type="button" id="saveEngineSettingsBtn" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md">Apply Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VIEW FULL SYSTEM PROMPT -->
+  <div id="viewPromptModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+    <div class="glass-panel-glow w-full max-w-3xl rounded-3xl p-6 border border-slate-700 shadow-2xl relative max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="code" class="w-4 h-4 text-cyan-400"></i> Prompt Wars System Prompt & Specification
+        </h3>
+        <button id="closeViewPromptModalBtn" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto py-4 space-y-4">
+        <div>
+          <div class="text-xs font-mono text-cyan-400 font-bold mb-1">System Prompt / Instructions:</div>
+          <pre id="systemPromptPreview" class="p-4 rounded-xl bg-black/90 text-slate-300 font-mono text-[11px] border border-slate-800 leading-relaxed whitespace-pre-wrap"></pre>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-800 flex justify-end shrink-0">
+        <button id="copyFullPromptBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Full System Prompt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Scripts -->
+  <script src="js/data/config.js"></script>
+  <script src="js/data/personas.js"></script>
+  <script src="js/engine/recommendationEngine.js"></script>
+  <script src="js/engine/validator.js"></script>
+  <script src="js/engine/geminiService.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
